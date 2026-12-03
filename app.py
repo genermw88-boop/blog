@@ -64,37 +64,53 @@ if api_key:
                 if not store_region or not store_name or not place_link or not main_keywords or not detail_keywords:
                     st.warning("매장 지역, 매장명, 플레이스 링크, 메인/상세 키워드를 모두 등록해 주세요.")
                 else:
-                    with st.spinner("자연스러운 말투로 리뷰를 작성 중입니다..."):
+                    with st.spinner("실제 블로거처럼 자연스럽게 리뷰를 작성 중입니다..."):
                         try:
-                            model = genai.GenerativeModel(target_model)
-                            prompt = f"""
-                            너는 평소 맛집과 핫플을 즐겨 찾는 20~30대 네이버 블로거야.
-                            아래 정보를 바탕으로 직접 다녀온 것처럼 생생하고 자연스러운 네이버 블로그 리뷰 초안을 작성해줘.
+                            # temperature를 0.85로 설정해 뻔한 AI 문장 대신 자연스럽고 다채로운 표현 유도
+                            generation_config = genai.types.GenerationConfig(
+                                temperature=0.85,
+                                top_p=0.95,
+                            )
+                            model = genai.GenerativeModel(
+                                model_name=target_model,
+                                generation_config=generation_config
+                            )
 
-                            [정보]
+                            prompt = f"""
+너는 평소 일상을 기록하고 좋은 곳을 발견하면 솔직하게 공유하는 2030 네이버 블로거야.
+아래 매장 정보를 보고, 광고 티가 나거나 AI가 쓴 티가 전혀 안 나도록 실제 방문 후기처럼 자연스럽고 생생하게 작성해 줘.
+
+[매장 정보]
 - 매장 지역: {store_region}
 - 매장명: {store_name}
 - 플레이스 링크: {place_link}
-- 메인 키워드 (반드시 제목에 포함): {main_keywords}
-- 상세 키워드 (반드시 본문에 자연스럽게 포함): {detail_keywords}
+- 메인 키워드 (제목에 자연스럽게 포함): {main_keywords}
+- 상세 키워드 (본문 흐름에 녹여서 포함): {detail_keywords}
 
-                            [작성 조건]
-1. 제목: '{main_keywords}'를 포함하여 사람들의 눈길을 끄는 제목 1개를 최상단에 제시해.
-2. 본문: 기계적인 AI 느낌은 완전히 빼고, 친하고 편안한 말투로 자연스럽게 작성해.
-   글 중간이나 끝부분에 '매장 지역({store_region})'의 위치 정보와 '플레이스 링크({place_link})'를 자연스럽게 소개해줘.
-3. 구성: 서론-본론-결론의 구조를 갖추고, 가독성을 위해 적절한 이모지를 섞어줘.
-4. 제한: 글씨를 굵게 만드는 마크다운 기호(**)는 절대 사용하지 마. 특수기호 없이 깔끔한 텍스트로만 출력해.
-5. 해시태그: 리뷰가 모두 끝난 맨 마지막 줄에 메인 키워드와 상세 키워드 단어들을 활용해서 '#키워드' 형태로 전부 나열해줘.
+[작성 가이드 - 반드시 지킬 것]
+1. 제목: 첫 줄에 '{main_keywords}'를 자연스럽게 녹여서 클릭하고 싶은 블로그 제목 1개만 적어줘. (제목 앞에 '제목:' 같은 라벨 붙이지 말 것)
+2. 말투 & 문체:
+   - 친근한 해요체("~했어요", "~더라고요", "~했답니다", "~인 거 있죠?")를 섞어서 진짜 사람이 수다 떨듯 편하게 써줘.
+   - AI가 자주 쓰는 딱딱하고 과장된 표현은 절대 금지! (예: "완벽한 조화를 이룹니다", "최고의 선택이 될 것입니다", "방문해 보시는 건 어떨까요?", "잊지 못할 경험을 선사합니다", "서론-본론-결론" 같은 티 나는 구조 금지)
+3. 가독성 (네이버 블로그 스타일):
+   - 한 문단이 너무 길지 않게 2~3줄마다 엔터(줄바꿈)를 자주 넣어서 모바일로 읽기 편하게 작성해.
+   - 문장 끝이나 강조하고 싶은 포인트마다 분위기에 어울리는 귀엽고 아기자기한 이모티콘을 자연스럽게 넣어줘. (예: ✨, 💛, 🥰, 👏, 👍, 🌿, 🏃‍♀️, 📍, 💬, 😊, 🙌, 🎉 등 업종에 맞게 다양하게 활용)
+4. 내용 전개:
+   - 방문하게 된 계기(예: 근처 볼일 보러 갔다가, 지인 추천으로 등) → 매장 첫인상과 분위기 → 상세 키워드({detail_keywords})를 활용한 구체적인 이용 후기 → 재방문 의사 및 위치 안내 순서로 물 흐르듯 이어지게 써줘.
+   - 글 중간이나 마무리 쪽에 '{store_region}' 위치 언급과 함께 아래 링크('{place_link}')를 참고하라는 안내를 자연스럽게 넣어줘.
+5. 출력 형식 제한:
+   - 볼드체 기호(**), 샵 기호(###) 같은 마크다운 기호는 본문에 절대 쓰지 마.
+   - 맨 마지막 줄에만 메인 키워드와 상세 키워드를 띄어쓰기 없는 '#해시태그' 형태로 쭉 나열해 줘.
                             """
                             response = model.generate_content(prompt)
 
-                            # AI가 혹시라도 ** 기호를 썼다면 파이썬이 강제로 제거
-                            clean_text = (response.text or "").replace("**", "")
+                            # 혹시라도 남은 마크다운 기호 제거
+                            clean_text = (response.text or "").replace("**", "").replace("###", "").replace("##", "")
 
                             st.success("리뷰 데이터 등록 완료 🟢")
                             st.markdown("---")
 
-                            st.text_area("✨ 완성된 리뷰 (박스 안쪽을 클릭하고 전체 복사하세요)", value=clean_text, height=500)
+                            st.text_area("✨ 완성된 리뷰 (박스 안쪽을 클릭하고 전체 복사하세요)", value=clean_text, height=550)
 
                         except Exception as e:
                             st.error(f"리뷰 등록 중 오류가 발생했습니다: {e}")
